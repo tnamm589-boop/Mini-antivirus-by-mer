@@ -24,7 +24,7 @@ jobs:
 
       - name: Dong goi thanh file EXE
         run: |
-          pyinstaller --noconfirm --onefile --windowed --uac-admin --name "MiniAntivirus" shield.py
+          pyinstaller --noconfirm --onefile --windowed --uac-admin --name "MiniAntivirus" shield.obf.py
 
       - name: Xuat file EXE
         uses: actions/upload-artifact@v4
