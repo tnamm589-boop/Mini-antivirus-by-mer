@@ -26,8 +26,18 @@ jobs:
         run: |
           pyinstaller --noconfirm --onefile --windowed --uac-admin --name "MiniAntivirus" shield.obf.py
 
-      - name: Xuat file EXE
+      - name: Tao chung chi va ky file EXE
+        shell: powershell
+        run: |
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=MiniAntivirus" -CertStoreLocation "Cert:\CurrentUser\My" -NotAfter (Get-Date).AddYears(5)
+          Export-Certificate -Cert $cert -FilePath "dist\MiniAntivirus.cer"
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
+          & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint /tr http://digicert.com /td SHA256 "dist\MiniAntivirus.exe"
+
+      - name: Xuat file EXE va Chung chi
         uses: actions/upload-artifact@v4
         with:
           name: MiniAntivirus-Windows
-          path: dist/MiniAntivirus.exe
+          path: |
+            dist/MiniAntivirus.exe
+            dist/MiniAntivirus.cer
