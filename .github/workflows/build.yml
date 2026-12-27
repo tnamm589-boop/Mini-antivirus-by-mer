@@ -1,15 +1,16 @@
-name: Build MiniAntivirus
+name: Build Mini Antivirus Windows EXE
 
 on:
   push:
-    branches: [ main ]
-  workflow_dispatch:
+    branches: [ main, master ]
+  workflow_dispatch: # Cho phép bấm nút chạy thủ công trên web GitHub
 
 jobs:
   build:
     runs-on: windows-latest
+
     steps:
-      - name: Lấy mã nguồn
+      - name: Tải mã nguồn về máy ảo
         uses: actions/checkout@v4
 
       - name: Cài đặt Python 3.11
@@ -17,25 +18,26 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Cài thư viện cần thiết
+      - name: Cài đặt các thư viện cần thiết và PyInstaller
         run: |
           python -m pip install --upgrade pip
           pip install pyinstaller psutil watchdog pefile capstone pystray pillow
 
-      - name: Đóng gói thành file EXE
+      - name: Đóng gói thành file EXE duy nhất
         run: |
-          pyinstaller --noconfirm --onefile --windowed --name "MiniAntivirus" `
+          pyinstaller --noconfirm --onefile --windowed `
+            --name "MiniAntivirus" `
+            --uac-admin `
             --paths "." `
-            --hidden-import "shield" `
-            --hidden-import "procscan" `
-            --hidden-import "guard" `
-            --hidden-import "protection" `
             --hidden-import "mini_antivirus" `
+            --hidden-import "protection" `
+            --hidden-import "guard" `
+            --hidden-import "procscan" `
             --hidden-import "pystray._win32" `
             --hidden-import "PIL._tkinter_finder" `
             shield.py
 
-      - name: Xuất file tải về
+      - name: Tải file EXE lên mục Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: MiniAntivirus-Windows
