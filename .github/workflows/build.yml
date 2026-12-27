@@ -40,5 +40,5 @@ jobs:
       - name: Tải file EXE lên mục Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: MiniAntivirus-Windows
+          name: MiniAntivirus-Windowsbeta
           path: dist/MiniAntivirus.exe
