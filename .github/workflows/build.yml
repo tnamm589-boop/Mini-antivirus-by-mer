@@ -1,43 +1,42 @@
-name: Build MiniAntivirus EXE
+name: Build MiniAntivirus
 
 on:
-  workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Tai ma nguon
+      - name: Lấy mã nguồn
         uses: actions/checkout@v4
 
-      - name: Cai dat Python 3.11
+      - name: Cài đặt Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Cai thu vien can thiet
+      - name: Cài thư viện cần thiết
         run: |
           python -m pip install --upgrade pip
           pip install pyinstaller psutil watchdog pefile capstone pystray pillow
 
-      - name: Dong goi thanh file EXE
+      - name: Đóng gói thành file EXE
         run: |
-          pyinstaller --noconfirm --onefile --windowed --uac-admin --name "MiniAntivirus" shield.obf.py
+          pyinstaller --noconfirm --onefile --windowed --name "MiniAntivirus" `
+            --paths "." `
+            --hidden-import "shield" `
+            --hidden-import "procscan" `
+            --hidden-import "guard" `
+            --hidden-import "protection" `
+            --hidden-import "mini_antivirus" `
+            --hidden-import "pystray._win32" `
+            --hidden-import "PIL._tkinter_finder" `
+            shield.py
 
-      - name: Tao chung chi va ky file EXE
-        shell: powershell
-        run: |
-          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=MiniAntivirus" -CertStoreLocation "Cert:\CurrentUser\My" -NotAfter (Get-Date).AddYears(5)
-          Export-Certificate -Cert $cert -FilePath "dist\MiniAntivirus.cer"
-          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
-          & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint /tr http://timestamp.digicert.com /td SHA256 "dist\MiniAntivirus.exe"
-
-      - name: Xuat file EXE va Chung chi
+      - name: Xuất file tải về
         uses: actions/upload-artifact@v4
         with:
           name: MiniAntivirus-Windows
-          path: |
-            dist/MiniAntivirus.exe
-            dist/MiniAntivirus.cer
+          path: dist/MiniAntivirus.exe
