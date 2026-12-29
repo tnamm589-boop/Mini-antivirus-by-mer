@@ -1,0 +1,88 @@
+# Vị trí: .github/workflows/build.yml (các file .py và install_exe.bat nằm ở gốc repo)
+name: Đóng gói Mini Antivirus
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write  # cần để tạo Release
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Cài thư viện
+        run: python -m pip install psutil watchdog pefile capstone pystray pillow pywin32 "pyinstaller>=6.1,<7"
+
+      - name: Kiểm tra cú pháp
+        run: python -m compileall -q .
+
+      - name: Build app giao diện và service
+        shell: bash
+        run: |
+          pyinstaller --noconfirm --onedir --noconsole --name MiniAntivirus \
+            --collect-all capstone --hidden-import pystray._win32 mini_antivirus.py
+          pyinstaller --noconfirm --onedir --name MiniAVService --contents-directory _service \
+            --collect-all capstone --hidden-import pystray._win32 --hidden-import win32timezone service.py
+          cp -r dist/MiniAVService/. dist/MiniAntivirus/
+          cp install_exe.bat dist/MiniAntivirus/install.bat
+
+      - name: Chạy thử service trên Windows
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\smoke"
+          Copy-Item dist\MiniAntivirus $dir -Recurse   # thử trên bản sao để gói không dính file rác
+          $exe = "$dir\MiniAVService.exe"
+          $log = "$dir\events.jsonl"
+          try {
+            & $exe install
+            & $exe start
+            for ($i = 0; $i -lt 60 -and -not (Test-Path $log); $i++) { Start-Sleep 1 }
+            Start-Sleep 5
+            if ((Get-Service MiniAntivirusService).Status -ne 'Running' -or -not (Test-Path $log)) {
+              throw 'Service không khởi động được, xem log bên dưới'
+            }
+            $eicar = 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR' + '-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+            [IO.File]::WriteAllText("$env:PUBLIC\Downloads\eicar.com", $eicar)
+            $caught = $false
+            for ($i = 0; $i -lt 30 -and -not $caught; $i++) {
+              Start-Sleep 1
+              $caught = [bool](Get-Content $log | ForEach-Object { try { $_ | ConvertFrom-Json } catch {} } |
+                Where-Object { $_.path -like '*eicar.com' -and $_.score -eq 100 })
+            }
+            if (-not $caught) { throw 'Service không cách ly được file thử EICAR' }
+            Write-Host 'OK: service chạy và cách ly được file thử EICAR'
+          }
+          finally {
+            Get-Content $log -ErrorAction SilentlyContinue
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2 } -MaxEvents 5 -ErrorAction SilentlyContinue |
+              Format-List ProviderName, Message
+            & $exe stop
+            & $exe remove
+          }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MiniAntivirus-win64
+          path: dist/MiniAntivirus
+
+      - name: Tạo Release khi đẩy tag v*
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          Compress-Archive dist\MiniAntivirus\* MiniAntivirus-win64.zip
+          gh release view $env:GITHUB_REF_NAME *> $null
+          if ($LASTEXITCODE -eq 0) { gh release upload $env:GITHUB_REF_NAME MiniAntivirus-win64.zip --clobber }
+          else { gh release create $env:GITHUB_REF_NAME MiniAntivirus-win64.zip --generate-notes }
