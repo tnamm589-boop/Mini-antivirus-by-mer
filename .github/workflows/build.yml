@@ -30,9 +30,20 @@ jobs:
         shell: bash
         run: |
           pyinstaller --noconfirm --onedir --noconsole --name MiniAntivirus \
-            --collect-all capstone --hidden-import pystray._win32 mini_antivirus.py
-          pyinstaller --noconfirm --onedir --name MiniAVService --contents-directory _service \
-            --collect-all capstone --hidden-import pystray._win32 --hidden-import win32timezone service.py
+            --collect-all capstone \
+            --hidden-import pystray._win32 \
+            mini_antivirus.py
+
+          pyinstaller --noconfirm --onedir --name MiniAVService \
+            --collect-all capstone \
+            --collect-binaries pywin32 \
+            --hidden-import pystray._win32 \
+            --hidden-import win32timezone \
+            --hidden-import servicemanager \
+            --hidden-import pywintypes \
+            --hidden-import pythoncom \
+            service.py
+
           cp -r dist/MiniAVService/. dist/MiniAntivirus/
           cp install_exe.bat dist/MiniAntivirus/install.bat
 
@@ -44,7 +55,7 @@ jobs:
           $exe = "$dir\MiniAVService.exe"
           $log = "$dir\events.jsonl"
           try {
-            & $exe install
+            & $exe --startup auto install
             & $exe start
             for ($i = 0; $i -lt 60 -and -not (Test-Path $log); $i++) { Start-Sleep 1 }
             Start-Sleep 5
@@ -56,16 +67,25 @@ jobs:
             $caught = $false
             for ($i = 0; $i -lt 30 -and -not $caught; $i++) {
               Start-Sleep 1
-              $caught = [bool](Get-Content $log | ForEach-Object { try { $_ | ConvertFrom-Json } catch {} } |
+              $caught = [bool](Get-Content $log -ErrorAction SilentlyContinue | ForEach-Object { try { $_ | ConvertFrom-Json } catch {} } |
                 Where-Object { $_.path -like '*eicar.com' -and $_.score -eq 100 })
             }
             if (-not $caught) { throw 'Service không cách ly được file thử EICAR' }
             Write-Host 'OK: service chạy và cách ly được file thử EICAR'
           }
+          catch {
+            Write-Host "=== LỖI DEBUG TRỰC TIẾP TỪ PYTHON (NẾU CÓ) ==="
+            $proc = Start-Process -FilePath $exe -ArgumentList "debug" -NoNewWindow -PassThru
+            Start-Sleep 4
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+            throw $_
+          }
           finally {
+            Write-Host "=== LOG EVENTS.JSONL ==="
             Get-Content $log -ErrorAction SilentlyContinue
-            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2 } -MaxEvents 5 -ErrorAction SilentlyContinue |
-              Format-List ProviderName, Message
+            Write-Host "=== WINDOWS EVENT LOG (SERVICE & CRASH) ==="
+            Get-WinEvent -FilterHashtable @{ LogName = 'System', 'Application'; ProviderName = 'Service Control Manager', 'Application Error', '.NET Runtime' } -MaxEvents 5 -ErrorAction SilentlyContinue |
+              Format-List TimeCreated, ProviderName, Message
             & $exe stop
             & $exe remove
           }
