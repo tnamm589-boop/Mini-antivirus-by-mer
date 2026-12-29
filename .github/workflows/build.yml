@@ -32,6 +32,7 @@ jobs:
           pyinstaller --noconfirm --onedir --noconsole --name MiniAntivirus \
             --collect-all capstone \
             --hidden-import pystray._win32 \
+            --hidden-import engine \
             mini_antivirus.py
 
           pyinstaller --noconfirm --onedir --name MiniAVService \
@@ -42,6 +43,7 @@ jobs:
             --hidden-import servicemanager \
             --hidden-import pywintypes \
             --hidden-import pythoncom \
+            --hidden-import engine \
             service.py
 
           cp -r dist/MiniAVService/. dist/MiniAntivirus/
