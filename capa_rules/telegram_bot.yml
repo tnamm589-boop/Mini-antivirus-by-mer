@@ -1,0 +1,8 @@
+rule:
+  meta:
+    name: miniav - send data to Telegram bot
+    namespace: communication/telegram
+    authors: [mini-antivirus]
+    scopes: {static: file, dynamic: file}
+  features:
+    - substring: api.telegram.org/bot

@@ -1,0 +1,10 @@
+rule:
+  meta:
+    name: miniav - write to physical disk, possible MBR overwrite
+    namespace: impact/wipe-disk
+    authors: [mini-antivirus]
+    scopes: {static: function, dynamic: span of calls}
+  features:
+    - and:
+      - string: /PhysicalDrive0/i
+      - api: WriteFile

@@ -1,0 +1,8 @@
+rule:
+  meta:
+    name: miniav - disable Task Manager via registry
+    namespace: impact/disable-tools
+    authors: [mini-antivirus]
+    scopes: {static: file, dynamic: file}
+  features:
+    - substring: DisableTaskMgr
