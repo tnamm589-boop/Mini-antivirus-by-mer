@@ -89,6 +89,20 @@ jobs:
             & $exe remove
           }
 
+      - name: Tải capa (bản 10.0.0, đã vá lỗi bảo mật)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/mandiant/capa/releases/download/v10.0.0/capa-v10.0.0-windows.zip -OutFile capa.zip
+          Expand-Archive capa.zip -DestinationPath dist\MiniAntivirus\capa
+          if (-not (Test-Path dist\MiniAntivirus\capa\capa.exe)) { throw "Không thấy capa.exe trong file tải về" }
+          Invoke-WebRequest https://github.com/mandiant/capa-rules/archive/refs/tags/v10.0.0.zip -OutFile rules.zip
+          Expand-Archive rules.zip -DestinationPath rules_tmp
+          Move-Item rules_tmp\capa-rules-10.0.0 dist\MiniAntivirus\capa\rules
+          Copy-Item capa_rules dist\MiniAntivirus\capa\rules\miniav -Recurse
+          # Nạp thử: luật viết sai thì dừng build ngay tại đây
+          & dist\MiniAntivirus\capa\capa.exe -r dist\MiniAntivirus\capa\rules C:\Windows\System32\whoami.exe
+          if ($LASTEXITCODE -ne 0) { throw "capa không nạp được bộ luật" }
+
       - name: Tạo bộ cài đặt MiniAntivirus_Setup.exe
         shell: pwsh
         run: iscc setup.iss
