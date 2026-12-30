@@ -1,0 +1,40 @@
+title: Thử Sigma cho Mini Antivirus
+level: high
+logsource: {category: process_creation, product: windows}
+detection:
+  selection:
+    CommandLine|contains: sigma-test-miniav
+  condition: selection
+---
+title: PowerShell ẩn cửa sổ và bỏ qua chính sách chạy
+level: high
+logsource: {category: process_creation, product: windows}
+detection:
+  image:
+    - Image|endswith: ['\powershell.exe', '\pwsh.exe']
+    - OriginalFileName: ['PowerShell.EXE', 'pwsh.dll']
+  hidden:
+    CommandLine|contains|windash: [' -w hidden', ' -windowstyle hidden']
+  bypass:
+    CommandLine|contains|windash: [' -ep bypass', ' -executionpolicy bypass', ' -exec bypass']
+  condition: image and hidden and bypass
+---
+title: Script chạy từ Temp hoặc Downloads
+level: high
+logsource: {category: process_creation, product: windows}
+detection:
+  selection:
+    Image|endswith: ['\wscript.exe', '\cscript.exe', '\mshta.exe']
+    CommandLine|contains: ['\AppData\Local\Temp\', '\Downloads\']
+  condition: selection
+---
+title: Tạo dịch vụ trỏ vào thư mục người dùng
+level: high
+logsource: {category: process_creation, product: windows}
+detection:
+  selection:
+    Image|endswith: '\sc.exe'
+    CommandLine|contains|all: [' create ', 'binpath']
+  path:
+    CommandLine|contains: ['\AppData\', '\Users\Public\']
+  condition: selection and path
