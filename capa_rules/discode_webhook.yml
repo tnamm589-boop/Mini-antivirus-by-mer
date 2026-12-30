@@ -1,0 +1,8 @@
+rule:
+  meta:
+    name: miniav - send data to Discord webhook
+    namespace: communication/discord
+    authors: [mini-antivirus]
+    scopes: {static: file, dynamic: file}
+  features:
+    - substring: discord.com/api/webhooks/
