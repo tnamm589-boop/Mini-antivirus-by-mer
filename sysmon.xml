@@ -1,0 +1,8 @@
+<Sysmon schemaversion="4.50">
+  <!-- Chỉ ghi sự kiện tạo tiến trình để đỡ tốn đĩa -->
+  <EventFiltering>
+    <ProcessCreate onmatch="exclude" />
+    <ProcessTerminate onmatch="include" />
+    <FileCreateTime onmatch="include" />
+  </EventFiltering>
+</Sysmon>
