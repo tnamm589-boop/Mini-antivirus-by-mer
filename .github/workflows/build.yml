@@ -89,6 +89,13 @@ jobs:
             & $exe remove
           }
 
+      - name: Tải Hollows Hunter 0.4.1.1
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/hasherezade/hollows_hunter/releases/download/v0.4.1.1/hollows_hunter64.zip -OutFile hh.zip
+          Expand-Archive hh.zip -DestinationPath dist\MiniAntivirus\hollows_hunter
+          if (-not (Test-Path dist\MiniAntivirus\hollows_hunter\hollows_hunter.exe)) { throw "Không thấy hollows_hunter.exe" }
+
       - name: Tải IOC của LOKI (signature-base)
         shell: pwsh
         run: |
