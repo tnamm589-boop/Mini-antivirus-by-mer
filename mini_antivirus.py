@@ -247,7 +247,6 @@ class App:
         bar = ttk.Frame(root, padding=8)
         bar.pack(fill="x")
         for text, cmd in [("Quét file", self.pick_file), ("Quét thư mục", self.pick_dir),
-                          ("Kiểm tra spyware", lambda: self.start(spyware_check)),
                           ("Dừng quét", self.cancel.set), ("Cách ly mục chọn", self.isolate),
                           ("Kho cách ly", self.vault)]:
             ttk.Button(bar, text=text, command=cmd).pack(side="left", padx=2)

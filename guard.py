@@ -300,7 +300,6 @@ class GuardApp(protection.ProtectedApp):
         bar = ttk.Frame(root, padding=(8, 0, 8, 4))
         bar.pack(fill="x", before=self.tree)
         ttk.Button(bar, text="Phân tích (dịch ngược) file...", command=self.analyze).pack(side="left")
-        ttk.Button(bar, text="Kiểm tra mã ngầm ngay", command=self.audit_now).pack(side="left", padx=4)
         ttk.Button(bar, text="Giải obf file...", command=self.show_deobf).pack(side="left")
         root.protocol("WM_DELETE_WINDOW", self.close)
         for job in (self.audit_loop, self.power_watch):

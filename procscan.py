@@ -7,6 +7,7 @@ import psutil
 import mini_antivirus as av
 import protection
 import guard
+import scans
 
 WINDIR = os.getenv("SystemRoot", r"C:\Windows").lower() + os.sep
 SYSTEM_NAMES = {"svchost.exe", "lsass.exe", "csrss.exe", "services.exe", "winlogon.exe", "smss.exe", "wininit.exe"}
@@ -107,8 +108,9 @@ class ProcApp(guard.GuardApp):
         super().__init__(root)
         bar = ttk.Frame(root, padding=(8, 0, 8, 4))
         bar.pack(fill="x", before=self.tree)
-        ttk.Button(bar, text="Quét tiến trình + RAM",
-                   command=lambda: self.start(self.process_scan)).pack(side="left")
+        for text, job in (("Smart Scan", scans.smart), ("Deep Scan", scans.deep), ("Applications Scan", scans.apps)):
+            ttk.Button(bar, text=text,
+                       command=lambda job=job: self.start(lambda r: job(self, r))).pack(side="left", padx=(0, 4))
         ttk.Button(bar, text="Kill tiến trình đang chọn", command=self.kill_selected).pack(side="left", padx=4)
         ttk.Label(bar, text="SeDebugPrivilege: " + ("BẬT" if debug_ok else "TẮT (cần Admin)")).pack(side="left")
 
