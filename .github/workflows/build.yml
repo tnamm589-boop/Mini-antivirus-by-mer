@@ -89,6 +89,15 @@ jobs:
             & $exe remove
           }
 
+      - name: Tải IOC của LOKI (signature-base)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Neo23x0/signature-base/archive/master.zip -OutFile sb.zip
+          Expand-Archive sb.zip -DestinationPath sb_tmp
+          New-Item -ItemType Directory dist\MiniAntivirus\iocs | Out-Null
+          Copy-Item sb_tmp\signature-base-master\iocs\*-iocs.txt, sb_tmp\signature-base-master\LICENSE dist\MiniAntivirus\iocs
+          if (-not (Test-Path dist\MiniAntivirus\iocs\hash-iocs.txt)) { throw "Không thấy hash-iocs.txt" }
+
       - name: Tải capa (bản 10.0.0, đã vá lỗi bảo mật)
         shell: pwsh
         run: |
